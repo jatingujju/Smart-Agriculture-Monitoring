@@ -1,0 +1,283 @@
+[
+  {
+    "id": "farm",
+    "type": "tab",
+    "label": "Smart agriculture"
+  },
+  {
+    "id": "fb028fa79463ab12",
+    "type": "mqtt-broker",
+    "name": "Local Mosquitto",
+    "broker": "broker",
+    "port": "1883",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "cleansession": true,
+    "keepalive": "60"
+  },
+  {
+    "id": "httpfarm",
+    "type": "http in",
+    "z": "farm",
+    "x": 120,
+    "y": 70,
+    "wires": [
+      [
+        "page"
+      ]
+    ],
+    "url": "/farm",
+    "method": "get",
+    "upload": false
+  },
+  {
+    "id": "httpcontrol",
+    "type": "http in",
+    "z": "farm",
+    "x": 120,
+    "y": 150,
+    "wires": [
+      [
+        "validate"
+      ]
+    ],
+    "url": "/control",
+    "method": "post",
+    "upload": false
+  },
+  {
+    "id": "httpreading",
+    "type": "http in",
+    "z": "farm",
+    "x": 120,
+    "y": 230,
+    "wires": [
+      [
+        "latest"
+      ]
+    ],
+    "url": "/reading",
+    "method": "get",
+    "upload": false
+  },
+  {
+    "id": "page",
+    "type": "file in",
+    "z": "farm",
+    "x": 370,
+    "y": 70,
+    "wires": [
+      [
+        "html"
+      ]
+    ],
+    "filename": "/data/SmartFarm.html",
+    "filenameType": "str",
+    "format": "utf8",
+    "chunk": false,
+    "sendError": false
+  },
+  {
+    "id": "html",
+    "type": "http response",
+    "z": "farm",
+    "x": 690,
+    "y": 70,
+    "wires": [],
+    "headers": {
+      "content-type": "text/html; charset=utf-8"
+    }
+  },
+  {
+    "id": "reply",
+    "type": "http response",
+    "z": "farm",
+    "x": 700,
+    "y": 210,
+    "wires": []
+  },
+  {
+    "id": "latest",
+    "type": "function",
+    "z": "farm",
+    "x": 380,
+    "y": 230,
+    "wires": [
+      [
+        "reply"
+      ]
+    ],
+    "func": "msg.payload=flow.get('last')||{};return msg;",
+    "name": "latest",
+    "outputs": 1
+  },
+  {
+    "id": "validate",
+    "type": "function",
+    "z": "farm",
+    "x": 375,
+    "y": 150,
+    "wires": [
+      [
+        "reply"
+      ],
+      [
+        "command"
+      ]
+    ],
+    "func": "let x=msg.payload;\nif(!x||!['Auto','Manual ON','Manual OFF'].includes(x.mode)||typeof x.rain!=='boolean'||['soil','light','temp','hum'].some((k,i)=>!Number.isInteger(x[k])||x[k]<0||x[k]>[4095,4095,60,100][i])){\nmsg.statusCode=400;msg.payload={error:'Invalid input'};return [msg,null];}\nmsg.payload={accepted:true};return [msg,{payload:JSON.stringify(x)}];",
+    "name": "validate",
+    "outputs": 2
+  },
+  {
+    "id": "command",
+    "type": "mqtt out",
+    "z": "farm",
+    "x": 750,
+    "y": 125,
+    "wires": [],
+    "topic": "farm/node1/control",
+    "qos": "0",
+    "retain": "false",
+    "broker": "fb028fa79463ab12"
+  },
+  {
+    "id": "incontrol",
+    "type": "mqtt in",
+    "z": "farm",
+    "x": 140,
+    "y": 335,
+    "wires": [
+      [
+        "virtual"
+      ]
+    ],
+    "topic": "farm/node1/control",
+    "qos": "0",
+    "datatype": "utf8",
+    "broker": "fb028fa79463ab12"
+  },
+  {
+    "id": "dataOut",
+    "type": "mqtt out",
+    "z": "farm",
+    "x": 750,
+    "y": 340,
+    "wires": [],
+    "topic": "farm/node1/data",
+    "qos": "0",
+    "retain": "false",
+    "broker": "fb028fa79463ab12"
+  },
+  {
+    "id": "indata",
+    "type": "mqtt in",
+    "z": "farm",
+    "x": 140,
+    "y": 490,
+    "wires": [
+      [
+        "cache"
+      ]
+    ],
+    "topic": "farm/node1/data",
+    "qos": "0",
+    "datatype": "utf8",
+    "broker": "fb028fa79463ab12"
+  },
+  {
+    "id": "stateOut",
+    "type": "mqtt out",
+    "z": "farm",
+    "x": 750,
+    "y": 400,
+    "wires": [],
+    "topic": "farm/node1/status",
+    "qos": "0",
+    "retain": "false",
+    "broker": "fb028fa79463ab12"
+  },
+  {
+    "id": "instatus",
+    "type": "mqtt in",
+    "z": "farm",
+    "x": 140,
+    "y": 570,
+    "wires": [
+      [
+        "monitor"
+      ]
+    ],
+    "topic": "farm/node1/status",
+    "qos": "0",
+    "datatype": "utf8",
+    "broker": "fb028fa79463ab12"
+  },
+  {
+    "id": "timer",
+    "type": "inject",
+    "z": "farm",
+    "x": 120,
+    "y": 405,
+    "wires": [
+      [
+        "virtual"
+      ]
+    ],
+    "repeat": "5",
+    "once": true,
+    "onceDelay": "2",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "payload": "",
+    "payloadType": "str"
+  },
+  {
+    "id": "virtual",
+    "type": "function",
+    "z": "farm",
+    "x": 420,
+    "y": 360,
+    "wires": [
+      [
+        "dataOut"
+      ],
+      [
+        "stateOut"
+      ]
+    ],
+    "func": "function decide(x){\n let {soil,light,temp,rain,mode}=x;\n let pump=!rain&&(mode==='Manual ON'||(mode==='Auto'&&soil<1500&&light>500));\n return {...x,pump,fan:temp>=32,lamp:light<=500};\n}\n\nif(msg.topic==='farm/node1/control')flow.set('inputs',JSON.parse(msg.payload));\nlet r=decide(flow.get('inputs')||{soil:1100,temp:29,hum:62,light:2400,rain:false,mode:'Auto'});\nreturn [{payload:JSON.stringify(r)},{payload:r.pump?'PumpON':'PumpOFF'}];",
+    "name": "virtual",
+    "outputs": 2
+  },
+  {
+    "id": "cache",
+    "type": "function",
+    "z": "farm",
+    "x": 420,
+    "y": 490,
+    "wires": [
+      [
+        "monitor"
+      ]
+    ],
+    "func": "let x=JSON.parse(msg.payload);x.ts=Date.now();flow.set('last',x);return msg;",
+    "name": "cache",
+    "outputs": 1
+  },
+  {
+    "id": "monitor",
+    "type": "debug",
+    "z": "farm",
+    "x": 750,
+    "y": 535,
+    "wires": [],
+    "active": false,
+    "tosidebar": true,
+    "complete": "payload"
+  }
+]

@@ -1,0 +1,275 @@
+{
+  "version": 1,
+  "author": "Smart Agriculture",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-esp32-devkit-v1",
+      "id": "esp",
+      "left": 0,
+      "top": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht",
+      "left": -195,
+      "top": -160,
+      "attrs": {
+        "temperature": "29",
+        "humidity": "62"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "pull",
+      "left": -65,
+      "top": -110,
+      "attrs": {
+        "value": "10000"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "soil",
+      "left": -200,
+      "top": 10,
+      "attrs": {
+        "value": "275",
+        "label": "soil"
+      }
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "light",
+      "left": -200,
+      "top": 160,
+      "attrs": {
+        "value": "600",
+        "label": "light"
+      }
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "relay",
+      "left": 212,
+      "top": -95,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "pump",
+      "left": 485,
+      "top": -30,
+      "attrs": {
+        "color": "green",
+        "label": "pump"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rpump",
+      "left": 375,
+      "top": 4,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "fan",
+      "left": 485,
+      "top": 60,
+      "attrs": {
+        "color": "blue",
+        "label": "fan"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rfan",
+      "left": 375,
+      "top": 94,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "lamp",
+      "left": 485,
+      "top": 150,
+      "attrs": {
+        "color": "yellow",
+        "label": "lamp"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "rlamp",
+      "left": 375,
+      "top": 184,
+      "attrs": {
+        "value": "330"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "pull:1",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "pull:2",
+      "dht:SDA",
+      "green",
+      []
+    ],
+    [
+      "dht:SDA",
+      "esp:D4",
+      "green",
+      []
+    ],
+    [
+      "soil:SIG",
+      "esp:D34",
+      "blue",
+      []
+    ],
+    [
+      "light:SIG",
+      "esp:D35",
+      "blue",
+      []
+    ],
+    [
+      "soil:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "soil:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "light:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "light:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "dht:VCC",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "dht:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "relay:VCC",
+      "esp:VIN",
+      "red",
+      []
+    ],
+    [
+      "relay:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "relay:IN",
+      "esp:D25",
+      "green",
+      []
+    ],
+    [
+      "relay:COM",
+      "esp:3V3",
+      "red",
+      []
+    ],
+    [
+      "relay:NO",
+      "rpump:1",
+      "green",
+      []
+    ],
+    [
+      "rpump:2",
+      "pump:A",
+      "green",
+      []
+    ],
+    [
+      "pump:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:D26",
+      "rfan:1",
+      "green",
+      []
+    ],
+    [
+      "rfan:2",
+      "fan:A",
+      "green",
+      []
+    ],
+    [
+      "fan:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:D27",
+      "rlamp:1",
+      "green",
+      []
+    ],
+    [
+      "rlamp:2",
+      "lamp:A",
+      "green",
+      []
+    ],
+    [
+      "lamp:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:TX0",
+      "$serialMonitor:RX",
+      "green",
+      []
+    ],
+    [
+      "esp:RX0",
+      "$serialMonitor:TX",
+      "green",
+      []
+    ]
+  ]
+}

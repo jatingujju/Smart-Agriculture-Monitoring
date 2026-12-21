@@ -1,0 +1,18 @@
+PASS Dry soil ON OFF OFF
+PASS Wet soil OFF OFF OFF
+PASS Rain expected OFF OFF OFF
+PASS Low light OFF OFF ON
+PASS Hot afternoon OFF ON OFF
+PASS soil=1500 OFF OFF OFF
+PASS light=500 OFF OFF ON
+PASS light=501 ON OFF OFF
+PASS manual off OFF OFF OFF
+PASS manual on ON OFF OFF
+PASS rain interlock OFF OFF OFF
+PASS two-hour warning
+PASS farm-log.csv 16829
+PASS mobile width
+PASS MQTT Wet soil OFF
+PASS MQTT Dry soil ON
+PASS MQTT Rain expected OFF
+PASS MQTT Dry soil ON

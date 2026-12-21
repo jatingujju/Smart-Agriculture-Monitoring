@@ -1,0 +1,96 @@
+SMART AGRICULTURE MONITORING SYSTEM
+Laptop simulation | Project 1 | Based on the supplied Smart Agriculture brief
+
+1. QUICK DEMO (no account, installation, or device)
+Extract the ZIP. Double-click SmartFarm.html in Chrome or Edge.
+Start with Dry soil. Read the four values and the pump decision.
+Choose Rain expected to show that watering stops even though soil is still dry.
+Select Low light to demonstrate the grow light, then Hot afternoon for the fan.
+Drag the soil or light sliders to try your own values. Use the pump menu to
+override Auto. A forecast of rain always prevents watering.
+Click Wet soil, then Dry soil, then Advance 10 min twelve times to demonstrate
+the two-hour low-moisture alert. Switch back to Wet soil to clear it.
+Export CSV before closing the page. Reloading starts a fresh simulation.
+
+2. WHAT YOU ARE SEEING
+Every five seconds the model samples your inputs. They stay fixed until you
+change them. The offline clock begins at 10:00 with synthetic five-minute
+history for the previous day. The CSV field t counts seconds from the start
+of the simulation day, so negative values indicate yesterday. The chart shows
+a rolling window. Water today resets at midnight and includes simulated
+morning activity. Pump-on seconds x 2 / 60 gives estimated litres.
+The pump uses the combined Step 6 rule, which adds light and rain checks
+to Step 3. It turns on below 1500 soil counts with light above 500 in Auto
+when rain is false. At exactly 1500 or 500 it stays off. The warning is
+independent of pump state and requires soil below 1200 for two hours.
+Assumptions: 2 L/min, fan at 32 C or above and grow light at 500 or less.
+Rain is a manual forecast input. ADC means raw digital counts from 0 to 4095.
+Lower soil counts represent drier soil in this model. No calibration to
+moisture percentage or lux is implied.
+
+3. LOCAL MQTT DEMONSTRATION (Step 4, Option B)
+Start Docker Desktop in Linux container mode. Run Start-MQTT.bat or run
+docker compose up -d from this folder. First startup requires internet for
+the images. Open http://127.0.0.1:1880/farm and wait for MQTT simulation.
+The flow editor is at http://127.0.0.1:1880. The custom dashboard is served
+by Node-RED and needs no dashboard add-on. Try Wet soil followed by Dry soil.
+Use Stop-MQTT.bat or docker compose down when done. If port 1880 is busy,
+change the host port in compose.yaml and open the corresponding URL by hand.
+The demo uses a private container network and an anonymous simulation broker.
+Keep it local. The dashboard stores observations in the current browser tab.
+Its history and daily water estimate begin at connection and assume the last
+known state holds between readings. A stale banner means status is unconfirmed.
+
+Browser POST /control sends readings, rain and pump mode to Node-RED.
+Node-RED validates the request and publishes farm/node1/control.
+A virtual ESP32 receives changes and also samples every five seconds.
+It publishes JSON on farm/node1/data and PumpON or PumpOFF on farm/node1/status.
+Node-RED timestamps the most recent JSON. The dashboard polls /reading.
+Example JSON
+{"soil":1100,"temp":29,"hum":62,"light":2400,"rain":false,"mode":"Auto","pump":true,"fan":false,"lamp":false}
+
+4. WOKWI CIRCUIT (separate simulation)
+Open https://wokwi.com/projects/new/esp32 and replace sketch.ino and
+diagram.json with the contents of the matching files in Wokwi.
+Use Library Manager to add the libraries named in libraries.txt, including
+PubSubClient and ArduinoJson 6.21.5. Start and watch Serial Monitor at 115200.
+The left upper dial models soil (GPIO34), the lower dial models the LDR
+divider (GPIO35). Click the DHT22 (GPIO4 with 10 kOhm pull-up) to vary
+temperature and humidity. GPIO25 drives a virtual active-low relay for the
+pump indicator. GPIO26 and GPIO27 indicate fan and grow light.
+Turn the upper dial down and the lower one up. After five seconds check
+pump:true. Turn the upper dial up and check pump:false.
+Serial mode is the default. The private Docker broker is isolated from
+Wokwi. To use an independently reachable lab broker, set host in the sketch,
+point the Node-RED MQTT configuration to that broker, and disable the virtual
+function and timer first. Only rain and mode are used from control messages
+in firmware mode. The simulated circuit supplies the four readings.
+Do not connect physical equipment to this demonstration.
+
+5. TEST EVIDENCE AND LIMITS
+Test-results.txt records the browser checks. The MQTT round trip was tested
+with Node-RED 4 and a local Aedes broker, substituting the local HTML path
+and broker host in the same flow. The Docker/Mosquitto configuration and
+Wokwi sketch were prepared but not executed. No remote cloud service,
+live weather feed, physical field test or battery measurement was used.
+Optional ThingSpeak/AWS analytics and Step 9 extensions are outside this demo.
+For field validation, compare paired calibrated soil readings with a handheld
+meter against the brief's 10% target. Compare humidity with a weather station,
+time relay activity with a stopwatch and record actual battery runtime.
+An outdoor build would require the brief's IP65 enclosure, sealed cable
+entries, desiccant and protected sensor leads. No field results are claimed.
+
+6. SHORT PRESENTATION
+“My project monitors soil moisture, temperature, humidity and light. Here the
+soil is dry and there is enough light, so the pump starts. When I select a
+rain forecast, the pump stops even though the soil reading is unchanged.
+The blue marks show watering periods. The water total is an estimate based
+on running time. I can export the readings to check the decisions later.”
+
+Sources
+Supplied Word brief, IoT-Enabled Smart Agriculture Monitoring System, Steps 1–10
+https://nodered.org/docs/getting-started/docker
+https://docs.wokwi.com/parts/wokwi-potentiometer
+https://docs.wokwi.com/parts/wokwi-dht22
+https://docs.wokwi.com/parts/wokwi-relay-module
+https://docs.wokwi.com/guides/libraries

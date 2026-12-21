@@ -1,0 +1,95 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Fieldnote • Smart agriculture</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f0;color:#163f35;font:15px Arial,sans-serif}main{max-width:1180px;margin:auto;padding:24px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{padding-bottom:19px;border-bottom:1px solid #d5ded4}strong{font-size:22px;letter-spacing:-.7px}small,label{color:#526e63;font-size:14px}small{line-height:1.6}h1{letter-spacing:-1.3px;font-size:32px;margin:22px 0 4px}h2{font-size:18px;margin:0 0 12px}button,select{background:white;border:1px solid #cddacf;border-radius:9px;padding:11px 15px;color:inherit;font:600 14px Arial;cursor:pointer}button:hover,button.active{background:#185948;color:white}section{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-top:18px}article{background:white;border:1px solid #dfe6dc;border-radius:17px;padding:20px;min-width:0}output{display:block;font-size:32px;font-weight:bold;margin:12px 0 6px;letter-spacing:-1px}input{accent-color:var(--c,#158363);cursor:pointer}input[type=range]{width:100%;margin:12px 0 0}input[type=checkbox]{width:18px;height:18px;vertical-align:middle}.grid{grid-template-columns:1.92fr 1fr}.dark{background:#103f35;color:white;border:none}.dark small,.dark label{color:#cee4d9}.dark h2{color:#c2ed93}.chip{display:inline-block;border-radius:22px;background:#dff0d9;padding:7px 13px;font-size:13px;font-weight:bold;color:#205438}#why{min-height:36px;line-height:1.4;margin:12px 0}#state{font-size:30px;font-weight:bold}hr{border:0;border-top:1px solid #ffffff30;margin:14px 0}svg{display:block;width:100%}#alert{background:#ffedcb;padding:12px;margin-top:10px;border-radius:10px}nav{justify-content:flex-start;margin-top:15px}#log div{border-bottom:1px solid #eee;padding:9px 0}#log{line-height:1.4}footer{padding:20px 0}#trend{margin-top:10px}button:disabled{opacity:.5;cursor:default}
+@media(max-width:820px){section{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}main{padding:12px}article{padding:13px}output{font-size:25px}button{padding:10px}h1{font-size:26px}}
+</style>
+<main><header><strong><span style="color:#258961">◒</span> Fieldnote</strong><span class=chip id=source>● Offline simulation</span><button id=csv>↓ Export CSV</button></header>
+<div class=row><div><h1>Smart agriculture monitor</h1><small>Greenhouse 01 &nbsp; / &nbsp; ESP32 model &nbsp; / &nbsp; 5-second sampling</small></div><b id=clock></b></div>
+<nav id=presets><b>Test scenario</b></nav>
+<section id=cards></section><div id=alert hidden role=alert>Low soil moisture for at least two hours. Check the irrigation system.</div>
+<section class=grid><article><div class=row><h2>Soil moisture & irrigation</h2><select id=span aria-label="Chart window"><option value=86400>Last 24 hours</option><option value=3600>Last hour</option><option value=120>Last 2 minutes</option></select></div>
+<small><b style="color:#147659">● Soil ADC</b>　<span style="color:#ae570e">– – Start below 1,500</span>　<span style="color:#315eac">▰ Pump on</span></small><div id=trend></div>
+<small id=note>Illustrative history before 10:00. Drag any slider to change the simulated readings.</small></article>
+<article class=dark><div class=row><h2>Irrigation pump</h2><select id=mode aria-label="Pump mode" style="color:#173f34"><option>Auto</option><option>Manual ON</option><option>Manual OFF</option></select></div>
+<div id=state aria-live=polite></div><div id=why></div><label><input type=checkbox id=rain> Rain forecast</label><hr>
+<div class=row><span>Ventilation fan</span><b id=fan></b></div><br><div class=row><span>Grow light</span><b id=lamp></b></div><hr><div class=row><span>Water today</span><b id=water></b></div><small>Estimated at 2 L/min while running</small></article></section>
+<section class=grid><article><div class=row><h2>Temperature & humidity</h2><small>Same time window</small></div><small style="color:#ad5509">● Temperature (°C)　 <span style="color:#315eac">● Relative humidity (%)</span></small><div id=climate></div></article>
+<article><h2>Control history</h2><div id=log></div></article></section>
+<footer><div class=row><small id=foot>Auto requires soil &lt; 1,500, light &gt; 500 and no rain forecast. Rain blocks manual watering too.</small><button id=skip>Advance 10 min</button></div></footer></main>
+<script>
+const $=id=>document.getElementById(id), network=location.pathname==='/farm', keys=['soil','temp','hum','light'];
+const scenarios={'Dry soil':[1100,29,62,2400,false],'Wet soil':[2150,26,76,1800,false],'Rain expected':[1100,27,85,2400,true],'Low light':[1100,23,72,300,false],'Hot afternoon':[1800,36,40,3100,false]};
+let now=36000,rows=[],events=[],last='',dry=null,water=0;
+function decide(x){
+ let {soil,light,temp,rain,mode}=x;
+ let pump=!rain&&(mode==='Manual ON'||(mode==='Auto'&&soil<1500&&light>500));
+ return {...x,pump,fan:temp>=32,lamp:light<=500};
+}
+function time(t){return new Date(t*1000).toISOString().slice(11,19)}
+keys.forEach((k,i)=>{
+ let a=document.createElement('article');a.style.setProperty('--c',['#158363','#d47a32','#426dbb','#c3911b'][i]);
+ a.innerHTML='<label for="'+k+'">'+['Soil moisture','Temperature','Humidity','Light intensity'][i]+'</label><output id="'+k+'Val"></output><small>'+['ADC · lower is drier','Fan starts at 32 °C','Relative humidity','ADC · higher is brighter'][i]+'</small><input type=range id="'+k+'" min="0" max="'+[4095,60,100,4095][i]+'">';
+ $('cards').append(a);$(k).oninput=change;
+});
+function read(){return {...Object.fromEntries(keys.map(k=>[k,+$(k).value])),mode:$('mode').value,rain:$('rain').checked}}
+function preset(n){let a=scenarios[n];keys.forEach((k,i)=>$(k).value=a[i]);$('rain').checked=a[4];$('mode').value='Auto';change(n)}
+for(let n in scenarios){let b=document.createElement('button');b.textContent=n;b.onclick=()=>preset(n);$('presets').append(b)}
+function change(n){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.textContent===n));
+ let x=read();
+ if(network){$('source').textContent='Sending via MQTT…';fetch('/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(x)}).then(r=>{if(!r.ok)throw Error()}).catch(()=>$('source').textContent='Command failed');return}
+ record(decide(x))
+}
+$('mode').onchange=$('rain').onchange=change;
+function record(x,draw=true){
+ let p=rows.at(-1);
+ if(p&&p.pump)water+=2*(now-Math.max(p.t,Math.floor(now/86400)*86400))/60;
+ if(p&&Math.floor(p.t/86400)!==Math.floor(now/86400))water=p.pump?2*(now%86400)/60:0;
+ dry=x.soil<1200?(dry??now):null;
+ let r={t:now,...x,litres:+water.toFixed(3),alert:dry!==null&&now-dry>=7200};
+ rows.push(r);while(rows[0].t<now-86400)rows.shift();
+ if(!draw)return;
+ keys.forEach((k,i)=>{$(k+'Val').textContent=x[k].toLocaleString('en-US')+['',' °C',' %',''][i];$(k).value=x[k]});
+ $('rain').checked=x.rain;$('mode').value=x.mode;
+ let reason=x.rain?'Rain forecast blocks irrigation.':x.mode!=='Auto'?'Manual pump override.':x.soil>=1500?'Soil moisture is sufficient.':x.light<=500?'Light is too low for watering.':'Dry soil, sufficient light and no rain forecast.';
+ $('why').textContent=reason;$('clock').textContent=(network?'Local time • ':'Simulation time • ')+time(now);
+ for(let [id,key] of [['state','pump'],['fan','fan'],['lamp','lamp']])$(id).textContent=x[key]?'ON':'OFF';
+ $('water').textContent=water.toFixed(2)+' L';$('alert').hidden=!r.alert;
+ let msg='Pump '+$('state').textContent+' · '+reason;
+ if(last!==msg){last=msg;events.unshift('<div><small>'+time(now)+'</small>　'+msg+'</div>');events.length=Math.min(4,events.length);$('log').innerHTML=events.join('')}
+ charts()
+}
+function charts(){
+ let w=+$('span').value,start=now-w,rs=rows.filter(r=>r.t>=start),X=r=>45+610*(r.t-start)/w;
+ function plot(id,series,max){
+ let y=v=>160-140*v/max,s='<svg viewBox="0 0 690 210" role="img" aria-label="'+id+' time series">';
+ for(let i=0;i<=4;i++){let v=max*i/4,h=y(v);s+='<path stroke="#e3eae6" d="M45 '+h+'H655"/><text x="36" y="'+(h+4)+'" text-anchor="end" font-size="12" fill="#526e63">'+v+'</text>'}
+ for(let i=0;i<=4;i++)s+='<text x="'+(45+152.5*i)+'" y="203" text-anchor="middle" font-size="12" fill="#526e63">'+time(start+i*w/4).slice(0,w===120?8:5)+'</text>';
+ if(id==='trend'){
+ s+='<path d="M45 '+y(1500)+'H655" stroke="#cf782c" stroke-dasharray="6 5"/>';
+ let d='';rs.forEach((r,i)=>{if(r.pump)d+='M'+X(r)+' 175H'+Math.max(X(r)+.7,X(rs[i+1]||r))});s+='<path stroke="#416bb4" stroke-width="7" d="'+d+'"/>'}
+ for(let [k,c] of series){
+ let pts=rs.filter((r,i)=>!i||i===rs.length-1||r[k]!==rs[i-1][k]||r[k]!==rs[i+1][k]).map(r=>X(r)+','+y(r[k])).join(' ');
+ s+='<polyline fill="none" stroke="'+c+'" stroke-width="3" stroke-linejoin="round" points="'+pts+'"/><circle cx="655" cy="'+y(rs.at(-1)[k])+'" r="5" fill="'+c+'"/>'}
+ $(id).innerHTML=s+'</svg>'
+ }
+ plot('trend',[['soil','#168464']],Math.max(...rs.map(r=>r.soil))>3000?4200:3000);plot('climate',[['temp','#cc7124'],['hum','#426dbb']],100)
+}
+$('span').onchange=()=>rows.length&&charts();
+$('csv').onclick=()=>{if(!rows.length)return;let fields=Object.keys(rows[0]),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([[fields,...rows.map(r=>fields.map(k=>r[k]))].map(v=>v.join(',')).join('\n')],{type:'text/csv'}));a.download='farm-log.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+if(!network){
+ for(now=-50400;now<36000;now+=300){
+ let h=now/3600,day=Math.max(0,Math.sin((h-6)*Math.PI/12)),u=(h+14);
+ let soil=Math.round(u<2?1800-170*u:u<2.25?1460+(u-2)*3800:u<21?2410-(u-2.25)*51:1454-(u-21)*118);
+ record(decide({soil,temp:Math.round(21+10*day),hum:Math.round(82-24*day),light:Math.round(day*2800),rain:u>=21,mode:'Auto'}),false)}
+ preset('Dry soil');
+ setInterval(()=>{now+=5;record(decide(read()))},5000);
+ $('skip').onclick=()=>{now+=600;record(decide(read()))};
+}else{
+ $('skip').hidden=true;$('span').value=120;$('note').textContent='MQTT virtual node • History starts when this page connects.';$('source').textContent='Waiting for MQTT…';
+ let stamp=0;
+ async function poll(){try{let x=await (await fetch('/reading',{cache:'no-store'})).json();if(!x.ts||Date.now()-x.ts>15000)throw Error();
+ if(x.ts>stamp){stamp=x.ts;now=Math.floor((stamp-new Date(stamp).getTimezoneOffset()*60000)/1000);record(x);$('source').textContent='● MQTT simulation'}}catch{$('source').textContent='Offline • readings unavailable or stale'}}
+ poll();setInterval(poll,1000)
+}
+</script></html>
